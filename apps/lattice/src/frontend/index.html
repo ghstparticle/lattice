@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lattice</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app" class="pre-seed">
+    <header id="top-bar">
+      <div class="topbar-section topbar-brand">
+        <button id="sidebar-toggle" type="button" aria-label="Hide sidebar" aria-expanded="true" aria-controls="left-sidebar" title="Hide sidebar (Cmd+\)">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <line x1="8" y1="3.5" x2="8" y2="16.5" stroke="currentColor" stroke-width="1.5" />
+            <rect class="sidebar-glyph-fill" x="3.25" y="4.25" width="4" height="11.5" rx="1.5" fill="currentColor" />
+          </svg>
+        </button>
+        <div class="brand-lockup">
+          <strong class="brand-title">Lattice</strong>
+          <span id="brand-vault" class="brand-vault"></span>
+        </div>
+        <div id="view-tabs" class="view-tabs hidden" role="tablist" aria-label="View">
+          <button id="tab-graph" class="view-tab active" type="button" role="tab" aria-selected="true" aria-controls="sigma-container" tabindex="0">Graph</button>
+          <button id="tab-bridges" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="lattice-view" tabindex="-1">Bridges</button>
+          <button id="tab-path" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="lattice-view" tabindex="-1">Path</button>
+          <button id="tab-datalab" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="lattice-view" tabindex="-1">Data</button>
+        </div>
+      </div>
+
+      <div id="topbar-meta" class="topbar-meta sr-only is-loading" role="group" aria-label="Vault metrics">
+        <span class="topbar-meta-item"><span class="glyph glyph-ochre" aria-hidden="true">◈</span> <span id="meta-notes">—</span> notes</span>
+        <span class="topbar-meta-item"><span class="glyph glyph-teal" aria-hidden="true">∞</span> <span id="meta-edges">—</span> edges in vault</span>
+        <span class="topbar-meta-item"><span class="glyph glyph-ochre" aria-hidden="true">◉</span> <span id="meta-communities">—</span> communities</span>
+      </div>
+
+      <div id="topbar-encoding-controls" class="topbar-section topbar-encoding-controls" role="group" aria-label="Graph encoding controls">
+        <button id="color-mode-btn" type="button" class="toggle-btn" aria-pressed="false" title="Toggle between coloring nodes by note type or community cluster">Color: Type</button>
+        <button id="size-mode-btn" type="button" class="toggle-btn" title="Toggle between sizing nodes by PageRank centrality (structural importance) or degree (connection count)">Size: PageRank</button>
+      </div>
+
+      <div class="topbar-section topbar-controls">
+        <div id="graph-scope" class="graph-scope" role="group" aria-label="Graph scope">
+          <button id="scope-all" type="button" title="Return to the whole-vault overview">Overview</button>
+        </div>
+        <button id="search-trigger" type="button" aria-label="Search (Cmd+K)">
+          <span class="top-bar-search-hint">Find a note</span>
+          <kbd>⌘K</kbd>
+        </button>
+      </div>
+    </header>
+
+    <main id="lattice-main">
+    <section id="lattice-view" class="lattice-view" role="tabpanel" hidden></section>
+
+    <div id="graph-art">
+      <canvas id="flare-field" aria-hidden="true"></canvas>
+      <div id="sigma-container" role="img" aria-label="Note graph. Every dot is one note. Find a note or use the list beside the graph to select one; Data lists the same notes as text."></div>
+      <canvas id="flare-links" aria-hidden="true"></canvas>
+      <div id="flare-labels"></div>
+    </div>
+
+    <section id="flare-aside" class="flare-chrome" aria-label="Selected note">
+      <h1 id="flare-title">Reading notes</h1>
+      <p id="flare-detail" aria-live="polite"></p>
+      <div class="flare-scopes" role="group" aria-label="Note groups">
+        <button id="flare-main" type="button" aria-pressed="true" title="The largest group of notes joined by wikilinks">Main group <span></span></button>
+        <button id="flare-small" type="button" aria-pressed="false" title="Find a note in one of the other linked groups">Smaller groups <span></span></button>
+        <button id="flare-loose" type="button" title="Find a note with no wikilink in either direction">No wikilinks <span></span></button>
+      </div>
+      <div id="flare-related" class="flare-related"></div>
+      <div class="flare-actions">
+        <button id="flare-read" type="button" hidden>Read note →</button>
+        <button id="flare-explore" type="button" title="Show this note's neighborhood (double-click a note)" hidden>Neighborhood</button>
+        <button id="flare-crossing" type="button" aria-pressed="false" title="Narrow the graph to the busiest crossing between two communities" hidden></button>
+      </div>
+    </section>
+    <div id="flare-footer" class="flare-chrome">
+      <span id="flare-status"></span>
+      <button id="flare-fit" type="button" hidden>Fit entire group</button>
+      <button id="flare-zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="flare-zoom-in" type="button" aria-label="Zoom in">+</button>
+    </div>
+    <dialog id="flare-picker" class="flare-picker" aria-labelledby="flare-picker-title">
+      <form method="dialog" class="flare-picker-head">
+        <h2 id="flare-picker-title"></h2>
+        <button type="submit" aria-label="Close">×</button>
+      </form>
+      <input id="flare-picker-input" type="search" placeholder="Filter by title or path" aria-label="Filter notes" autocomplete="off" spellcheck="false">
+      <p id="flare-picker-count" aria-live="polite"></p>
+      <div id="flare-picker-results" class="flare-picker-results"></div>
+    </dialog>
+
+    <div id="filter-overlay" class="filter-overlay hidden" role="search" aria-label="Find in graph" aria-hidden="true">
+      <span class="filter-overlay-icon" aria-hidden="true">⌕</span>
+      <input id="filter-input" type="text" placeholder="Find in graph" aria-label="Find in graph" autocomplete="off" spellcheck="false">
+      <span id="filter-hint" class="filter-hint hidden"></span>
+    </div>
+
+    <div id="canvas-controls" class="canvas-controls hidden" role="group" aria-label="Graph canvas controls">
+      <div id="depth-group" class="canvas-control-group depth-group">
+        <label class="control-label" for="depth-slider">Depth</label>
+        <input id="depth-slider" type="range" min="1" max="3" step="1" value="1" aria-describedby="depth-value">
+        <span id="depth-value" class="mono-pill">1 hop</span>
+      </div>
+      <div class="canvas-control-group layout-group">
+        <label class="control-label" for="layout-select">Layout</label>
+        <select id="layout-select" class="layout-select">
+          <option value="fa3">ForceAtlas 3</option>
+          <option value="fruchterman">Fruchterman-Reingold</option>
+          <option value="circular">Circular</option>
+          <option value="concentric">Concentric</option>
+          <option value="grid">Grid</option>
+          <option value="random">Random</option>
+          <option value="noverlap">Noverlap (post-process)</option>
+        </select>
+        <p id="layout-tooltip" class="layout-tooltip sr-only">Force-directed layout for exploring local structure. Use it to surface clusters and bridge notes.</p>
+      </div>
+    </div>
+
+    <div id="empty-state" class="center-card">
+      <div class="empty-state-copy">
+      <!-- Compass rose empty state: in normal flow so the card never clips it -->
+      <svg class="empty-compass" viewBox="0 0 140 140" aria-hidden="true" focusable="false">
+        <circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" stroke-opacity="0.18" />
+        <circle cx="70" cy="70" r="44" fill="none" stroke="currentColor" stroke-opacity="0.12" />
+        <circle cx="70" cy="70" r="24" fill="none" stroke="currentColor" stroke-opacity="0.1" />
+        <line x1="70" y1="6" x2="70" y2="134" stroke="currentColor" stroke-opacity="0.12" />
+        <line x1="6" y1="70" x2="134" y2="70" stroke="currentColor" stroke-opacity="0.12" />
+        <line x1="22" y1="22" x2="118" y2="118" stroke="currentColor" stroke-opacity="0.06" />
+        <line x1="22" y1="118" x2="118" y2="22" stroke="currentColor" stroke-opacity="0.06" />
+        <polygon points="70,12 66,70 74,70" fill="var(--accent)" fill-opacity="0.85" />
+        <polygon points="70,128 66,70 74,70" fill="currentColor" fill-opacity="0.35" />
+        <text x="70" y="3" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--accent)" letter-spacing="0.2em">N</text>
+      </svg>
+        <div class="eyebrow">Lattice</div>
+        <h1>Search a note to reveal its structural neighborhood.</h1>
+        <p class="empty-lede">Map how ideas cluster, which notes dominate attention, and where isolated pockets of knowledge still need links.</p>
+        <div class="empty-stats" role="group" aria-label="Vault metrics">
+          <div class="empty-stat">
+            <span class="empty-stat-value" id="empty-stat-nodes">—</span>
+            <span class="empty-stat-label">notes</span>
+          </div>
+          <div class="empty-stat">
+            <span class="empty-stat-value" id="empty-stat-edges">—</span>
+            <span class="empty-stat-label">edges in vault</span>
+          </div>
+          <div class="empty-stat">
+            <span class="empty-stat-value" id="empty-stat-communities">—</span>
+            <span class="empty-stat-label">communities</span>
+          </div>
+        </div>
+        <div class="empty-actions">
+          <button id="empty-search-button" type="button">Open Search</button>
+          <button id="empty-full-graph-button" type="button">View Full Graph</button>
+          <div class="empty-shortcut">
+            <span>Shortcut</span>
+            <kbd>⌘K</kbd>
+            <span class="kbd-plus">/</span>
+            <kbd>Ctrl+K</kbd>
+          </div>
+        </div>
+        <div id="empty-examples" class="empty-examples is-empty"></div>
+      </div>
+    </div>
+
+    </main>
+
+    <aside id="left-sidebar" aria-label="Graph navigation">
+      <div class="sidebar-shell">
+        <section id="seed-focus" class="sidebar-section seed-focus" aria-labelledby="seed-focus-title">
+          <div class="card focus-card">
+            <div class="card-head">
+              <div class="focus-title">
+                <span class="eyebrow">Current Focus</span>
+                <h2 id="seed-focus-title" class="seed-name">No seed selected</h2>
+              </div>
+              <button id="clear-seed" type="button" class="focus-clear hidden" aria-label="Clear graph and return to empty state">×</button>
+              <div id="seed-signal-badge" class="signal-badge hidden">
+                <span id="seed-signal-text">—</span>
+              </div>
+            </div>
+            <p id="seed-description" class="seed-note">Search for a note to explore its neighborhood.</p>
+            <div id="seed-metrics" class="why-grid hidden">
+              <div class="metric-tile"><span class="mini-label">PageRank</span><span id="metric-pagerank" class="metric-value">—</span><span id="metric-pagerank-detail" class="metric-detail"></span></div>
+              <div class="metric-tile"><span class="mini-label">Degree</span><span id="metric-degree" class="metric-value">—</span><span id="metric-degree-detail" class="metric-detail"></span></div>
+              <div class="metric-tile"><span class="mini-label">Community</span><span id="metric-community" class="metric-value">—</span><span id="metric-community-detail" class="metric-detail"></span></div>
+              <div class="metric-tile"><span class="mini-label">Bridge Score</span><span id="metric-bridge" class="metric-value">—</span><span id="metric-bridge-detail" class="metric-detail"></span></div>
+            </div>
+            <div id="seed-story" class="story-strip hidden">
+              <div class="story-row"><span class="story-mark"></span><div><strong>Why this matters</strong><span id="story-why">—</span></div></div>
+              <div class="story-row"><span class="story-mark story-mark-teal"></span><div><strong>What to inspect next</strong><span id="story-next">—</span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="community-section" class="sidebar-section hidden" aria-labelledby="community-title">
+          <div class="card">
+            <div class="card-head">
+              <div><span class="eyebrow">Community Pressure</span><h3 id="community-title">Where the neighborhood clusters</h3></div>
+              <span id="community-count-badge" class="mini-label">—</span>
+            </div>
+            <div id="community-list" class="community-list" role="list"></div>
+          </div>
+        </section>
+
+        <section id="trail-section" class="sidebar-section hidden" aria-labelledby="trail-title">
+          <div class="card">
+            <div class="card-head">
+              <div><span class="eyebrow">Recent Explorations</span><h3 id="trail-title">Session trail</h3></div>
+              <span id="trail-count-badge" class="mini-label">—</span>
+            </div>
+            <div id="trail-list" class="trail-list" role="list"></div>
+          </div>
+        </section>
+
+        <section id="readout-section" class="sidebar-section hidden" aria-labelledby="readout-title">
+          <div class="card">
+            <div class="card-head">
+              <div><span class="eyebrow">Visible Graph</span><h3 id="readout-title">Structural readout</h3></div>
+            </div>
+            <div class="stats-grid">
+              <div class="stats-box"><span class="mini-label">Density</span><strong id="readout-density">—</strong></div>
+              <div class="stats-box"><span class="mini-label">Avg path</span><strong id="readout-avg-path">—</strong></div>
+              <div class="stats-box"><span class="mini-label">Components</span><strong id="readout-components">—</strong></div>
+              <div class="stats-box"><span class="mini-label">Peripheral</span><strong id="readout-peripheral">—</strong></div>
+            </div>
+            <ul id="readout-highlights" class="stats-list" role="list"></ul>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <div id="search-modal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Search notes">
+      <div class="modal-scrim" data-close-search="true"></div>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div class="modal-heading">
+            <span class="modal-kicker">Vault Search</span>
+            <span class="modal-title">Find a seed note</span>
+          </div>
+          <button id="search-close" type="button" aria-label="Close search">×</button>
+        </div>
+        <div class="modal-search-row">
+          <input id="search-input" type="text" placeholder="Search notes, tags, or frontmatter" aria-label="Search notes" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" autocomplete="off" spellcheck="false">
+        </div>
+        <div id="search-results" role="listbox" aria-label="Matching notes"></div>
+        <p id="search-empty" class="search-empty hidden" role="status"></p>
+        <div id="search-footer" class="search-footer"></div>
+      </div>
+    </div>
+
+    <aside id="detail-panel" class="hidden" aria-hidden="true" role="complementary" aria-label="Note details">
+      <div id="detail-header" class="detail-header">
+        <div class="detail-heading">
+          <div id="detail-type" class="detail-kicker"></div>
+          <h2 id="detail-title"></h2>
+        </div>
+        <button id="detail-close" type="button" aria-label="Close detail panel">×</button>
+      </div>
+      <div class="inspector-tabs" role="tablist" aria-label="Inspector tabs">
+        <button id="inspector-tab-note" class="inspector-tab active" role="tab" type="button" data-inspector-tab="note" aria-selected="true" aria-controls="detail-scroll" tabindex="0">Note</button>
+        <button id="inspector-tab-neighbors" class="inspector-tab" role="tab" type="button" data-inspector-tab="neighbors" aria-selected="false" aria-controls="detail-scroll" tabindex="-1">Neighbors</button>
+        <button id="inspector-tab-bridges" class="inspector-tab" role="tab" type="button" data-inspector-tab="bridges" aria-selected="false" aria-controls="detail-scroll" tabindex="-1">Bridges</button>
+        <button id="inspector-tab-hubs" class="inspector-tab" role="tab" type="button" data-inspector-tab="hubs" aria-selected="false" aria-controls="detail-scroll" tabindex="-1">Hubs</button>
+      </div>
+      <div id="detail-actions" class="detail-actions">
+        <button id="detail-pin" type="button" class="detail-action-btn">Pin this note</button>
+        <a id="detail-link" class="detail-link" href="#" target="_blank" rel="noreferrer">Open in Obsidian</a>
+      </div>
+      <!-- The ONLY scrolling region of the inspector: metadata and note body scroll together. -->
+      <div id="detail-scroll" class="detail-scroll" role="tabpanel" aria-labelledby="inspector-tab-note" tabindex="0">
+        <div id="detail-meta" class="detail-meta"></div>
+        <div id="detail-body" class="detail-body"></div>
+      </div>
+    </aside>
+
+    <section id="bottom-dock" class="bottom-dock hidden" aria-label="Legend">
+      <div class="dock-summary">
+        <div class="dock-summary-left">
+          <h2 class="dock-title">Legend</h2>
+          <span class="dock-blurb" id="dock-blurb">—</span>
+        </div>
+        <div class="dock-kpis" id="dock-kpis"></div>
+        <button id="dock-toggle" type="button" aria-expanded="false" aria-controls="dock-panel">
+          <span>Expand legend</span>
+          <span class="toggle-chevron" aria-hidden="true">▾</span>
+        </button>
+      </div>
+      <div id="dock-panel" class="dock-panel" role="region" aria-label="Legend details">
+        <div class="dock-legend-row">
+          <span class="dock-legend-heading" id="dock-node-heading">Note types</span>
+          <div id="dock-node-legend" class="node-legend" role="group" aria-labelledby="dock-node-heading"></div>
+        </div>
+        <div class="dock-legend-row">
+          <span class="dock-legend-heading" id="dock-edge-heading">Edge types</span>
+          <div id="dock-legend-grid" class="dock-legend-grid" role="group" aria-labelledby="dock-edge-heading"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="status-bar">
+      <span id="status-summary">Loading graph…</span>
+      <span id="status-layout">Layout idle</span>
+      <span id="status-enrichment" aria-live="polite"></span>
+    </footer>
+    <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="/dist/app.js"></script>
+</body>
+</html>

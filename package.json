@@ -1,0 +1,34 @@
+{
+  "name": "lattice",
+  "private": true,
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "graphology": "0.25.4",
+    "graphology-types": "0.24.8",
+    "marked": "12",
+    "sigma": "3.0.2",
+    "yaml": "2.9.1"
+  },
+  "scripts": {
+    "build": "bun run --filter @lattice/app build",
+    "local": "bun apps/lattice/serve.ts",
+    "test": "bun test apps/lattice/tests/",
+    "typecheck": "tsc -p tsconfig.base.json --noEmit",
+    "check:boundaries": "bun scripts/check-boundaries.ts",
+    "lint": "bun scripts/lint-invariants.ts",
+    "verify": "bun run check:boundaries && bun run lint && bun run typecheck && bun run build && bun run test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "graphology-layout": "0.6.1",
+    "graphology-layout-forceatlas2": "0.10.1",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@lattice/app",
+  "version": "0.1.0",
+  "description": "Lattice - a local graph explorer for Obsidian vaults.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build src/frontend/app.ts src/core/fa3-worker.ts --outdir public/dist --entry-naming [name].[ext] --target browser --minify",
+    "bench": "bun run bench/layout.ts",
+    "test": "bun test tests/"
+  }
+}
